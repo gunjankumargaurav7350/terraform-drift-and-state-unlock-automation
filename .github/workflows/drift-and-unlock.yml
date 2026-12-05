@@ -1,0 +1,62 @@
+name: Terraform Drift Detection & State Unlock
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Operation to execute'
+        required: true
+        default: 'validate'
+        type: choice
+        options:
+          - validate
+          - drift-check
+          - unlock-state
+      lock_id:
+        description: 'Terraform Lock UUID (required only for unlock-state)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate IaC & Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.7'
+      - name: Bash syntax & Terraform validate
+        run: |
+          bash -n scripts/drift-and-unlock.sh
+          terraform -chdir=terraform fmt -check
+          terraform -chdir=terraform init -backend=false
+          terraform -chdir=terraform validate
+
+  drift_or_unlock:
+    name: Drift Check / State Unlock
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'validate'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.7'
+      - name: Execute Dry-Run PowerShell Validation
+        shell: pwsh
+        run: |
+          if ("${{ inputs.action }}" -eq "drift-check") {
+            ./scripts/Detect-DriftAndNotify.ps1 -WorkingDir ./terraform -DryRun
+          } else {
+            ./scripts/Unlock-TerraformState.ps1 -WorkingDir ./terraform -LockId "${{ inputs.lock_id }}" -DryRun
+          }

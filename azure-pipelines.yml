@@ -1,0 +1,33 @@
+trigger:
+  branches:
+    include: [main]
+
+schedules:
+  - cron: '0 6 * * *'
+    displayName: Nightly Terraform Drift Check
+    branches:
+      include: [main]
+    always: true
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: Validate
+    jobs:
+      - job: ValidateAutomation
+        steps:
+          - script: |
+              bash -n scripts/drift-and-unlock.sh
+              terraform -chdir=terraform fmt -check
+              terraform -chdir=terraform init -backend=false
+              terraform -chdir=terraform validate
+            displayName: Validate Terraform & Scripts
+
+  - stage: DriftCheck
+    dependsOn: Validate
+    jobs:
+      - job: RunDriftCheck
+        steps:
+          - pwsh: ./scripts/Detect-DriftAndNotify.ps1 -WorkingDir ./terraform -DryRun
+            displayName: Run Drift Detection & Notify
