@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="t d">
+  <title id="t">Terraform Drift Detection &amp; State Unlock Automation — HLD &amp; Pipeline Flow</title>
+  <desc id="d">Continuously detect out-of-band infrastructure drift in Azure and automate safe diagnosis/release of stale Azure Blob Terraform state locks with real-time alerting.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060A17"/>
+      <stop offset="55%" stop-color="#0A1224"/>
+      <stop offset="100%" stop-color="#120E28"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0078D4"/>
+      <stop offset="50%" stop-color="#00D2FF"/>
+      <stop offset="100%" stop-color="#8A2BE2"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#1E293B" opacity="0.6"/>
+    </pattern>
+    <marker id="arr0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker>
+    <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#A78BFA"/></marker>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#FBBF24"/></marker>
+    <marker id="arrPipe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker>
+  </defs>
+  <style>
+    .font { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; }
+  </style>
+  <rect x="0" y="0" width="1200" height="440" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="440" rx="16" fill="url(#dots)"/>
+  <rect x="1" y="1" width="1198" height="438" rx="15" fill="none" stroke="#1E293B" stroke-width="2"/>
+  <rect x="24" y="18" width="1152" height="3" rx="1.5" fill="url(#bar)"/>
+
+  <text x="32" y="48" class="font" font-size="19" font-weight="700" fill="#FFFFFF">Terraform Drift Detection &amp; State Unlock Automation</text>
+  <text x="32" y="70" class="mono" font-size="11.5" fill="#94A3B8">HIGH-LEVEL ARCHITECTURE FLOW &amp; CI/CD PIPELINE DESIGN</text>
+  <text x="32" y="98" class="mono" font-size="11" font-weight="700" fill="#38BDF8">A. END-TO-END AUTOMATION FLOW (HLD)</text>
+
+  
+    <g>
+      <rect x="32" y="112" width="256" height="128" rx="12" fill="#0C152A" stroke="#38BDF8" stroke-width="1.8"/>
+      <rect x="32" y="112" width="256" height="32" rx="12" fill="#38BDF8" fill-opacity="0.18"/>
+      <text x="48" y="133" class="mono" font-size="11" font-weight="700" fill="#38BDF8">01 · TRIGGER</text>
+      <text x="48" y="172" class="font" font-size="16" font-weight="700" fill="#FFFFFF">Cron / Dispatch</text>
+      <text x="48" y="202" class="font" font-size="12.5" fill="#CBD5E1">06:00 UTC or Manual</text>
+    </g><line x1="288" y1="176" x2="316" y2="176" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arr0)"/>
+    <g>
+      <rect x="322" y="112" width="256" height="128" rx="12" fill="#0C152A" stroke="#A78BFA" stroke-width="1.8"/>
+      <rect x="322" y="112" width="256" height="32" rx="12" fill="#A78BFA" fill-opacity="0.18"/>
+      <text x="338" y="133" class="mono" font-size="11" font-weight="700" fill="#A78BFA">02 · LOCK CHECK</text>
+      <text x="338" y="172" class="font" font-size="16" font-weight="700" fill="#FFFFFF">Inspect Blob Lease</text>
+      <text x="338" y="202" class="font" font-size="12.5" fill="#CBD5E1">az storage blob show</text>
+    </g><line x1="578" y1="176" x2="606" y2="176" stroke="#A78BFA" stroke-width="2.5" marker-end="url(#arr1)"/>
+    <g>
+      <rect x="612" y="112" width="256" height="128" rx="12" fill="#0C152A" stroke="#FBBF24" stroke-width="1.8"/>
+      <rect x="612" y="112" width="256" height="32" rx="12" fill="#FBBF24" fill-opacity="0.18"/>
+      <text x="628" y="133" class="mono" font-size="11" font-weight="700" fill="#FBBF24">03 · DRIFT / UNLOCK</text>
+      <text x="628" y="172" class="font" font-size="16" font-weight="700" fill="#FFFFFF">Plan / Force-Unlock</text>
+      <text x="628" y="202" class="font" font-size="12.5" fill="#CBD5E1">Exit 0 / 2 / Lease Break</text>
+    </g><line x1="868" y1="176" x2="896" y2="176" stroke="#FBBF24" stroke-width="2.5" marker-end="url(#arr2)"/>
+    <g>
+      <rect x="902" y="112" width="256" height="128" rx="12" fill="#0C152A" stroke="#34D399" stroke-width="1.8"/>
+      <rect x="902" y="112" width="256" height="32" rx="12" fill="#34D399" fill-opacity="0.18"/>
+      <text x="918" y="133" class="mono" font-size="11" font-weight="700" fill="#34D399">04 · NOTIFY</text>
+      <text x="918" y="172" class="font" font-size="16" font-weight="700" fill="#FFFFFF">Teams + SMTP Alert</text>
+      <text x="918" y="202" class="font" font-size="12.5" fill="#CBD5E1">HTML Diff &amp; Audit Log</text>
+    </g>
+
+  <line x1="32" y1="274" x2="1168" y2="274" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="32" y="308" class="mono" font-size="11" font-weight="700" fill="#C084FC">B. CI/CD PIPELINE DESIGN (GITHUB ACTIONS &amp; AZURE DEVOPS)</text>
+
+  
+    <g>
+      <rect x="32" y="330" width="212" height="68" rx="10" fill="#101830" stroke="#0078D4" stroke-opacity="0.8" stroke-width="1.5"/>
+      <text x="44" y="352" class="mono" font-size="10.5" font-weight="700" fill="#38BDF8">STAGE 1</text>
+      <text x="44" y="376" class="font" font-size="11.2" font-weight="600" fill="#F8FAFC">Checkout &amp; Setup TF 1.14.7</text>
+    </g><line x1="244" y1="364" x2="259" y2="364" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrPipe)"/>
+    <g>
+      <rect x="263" y="330" width="212" height="68" rx="10" fill="#101830" stroke="#0078D4" stroke-opacity="0.8" stroke-width="1.5"/>
+      <text x="275" y="352" class="mono" font-size="10.5" font-weight="700" fill="#38BDF8">STAGE 2</text>
+      <text x="275" y="376" class="font" font-size="11.2" font-weight="600" fill="#F8FAFC">Bash &amp; PS1 Lint</text>
+    </g><line x1="475" y1="364" x2="490" y2="364" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrPipe)"/>
+    <g>
+      <rect x="494" y="330" width="212" height="68" rx="10" fill="#101830" stroke="#0078D4" stroke-opacity="0.8" stroke-width="1.5"/>
+      <text x="506" y="352" class="mono" font-size="10.5" font-weight="700" fill="#38BDF8">STAGE 3</text>
+      <text x="506" y="376" class="font" font-size="11.2" font-weight="600" fill="#F8FAFC">TF fmt -check &amp; validate</text>
+    </g><line x1="706" y1="364" x2="721" y2="364" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrPipe)"/>
+    <g>
+      <rect x="725" y="330" width="212" height="68" rx="10" fill="#101830" stroke="#0078D4" stroke-opacity="0.8" stroke-width="1.5"/>
+      <text x="737" y="352" class="mono" font-size="10.5" font-weight="700" fill="#38BDF8">STAGE 4</text>
+      <text x="737" y="376" class="font" font-size="11.2" font-weight="600" fill="#F8FAFC">Dry-Run / Drift Exit Check</text>
+    </g><line x1="937" y1="364" x2="952" y2="364" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrPipe)"/>
+    <g>
+      <rect x="956" y="330" width="212" height="68" rx="10" fill="#101830" stroke="#0078D4" stroke-opacity="0.8" stroke-width="1.5"/>
+      <text x="968" y="352" class="mono" font-size="10.5" font-weight="700" fill="#38BDF8">STAGE 5</text>
+      <text x="968" y="376" class="font" font-size="11.2" font-weight="600" fill="#F8FAFC">Teams &amp; Email Alert</text>
+    </g>
+</svg>
