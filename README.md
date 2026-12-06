@@ -54,15 +54,80 @@ flowchart LR
 | `NOTIFY_EMAIL_TO` | `Detect-DriftAndNotify.ps1` | Recipient distribution list |
 | `TF_STATE_STORAGE_ACCOUNT`, `TF_STATE_BLOB_NAME` | `Unlock-TerraformState.ps1` | Target state blob when breaking an Azure lease |
 
-## Running Locally
+## Step-by-Step Execution Guide
 
-```powershell
-# Validate IaC and scripts without touching Azure state
-./scripts/Detect-DriftAndNotify.ps1 -WorkingDir ./terraform -DryRun
+### Prerequisites
+- **Terraform** `>= 1.6.0`
+- **Azure CLI** (`az`) logged into your target tenant/subscription
+- **PowerShell** `7+` / `5.1` (or **Bash** `4+` on Linux/macOS)
 
-# Simulate a state-unlock run
-./scripts/Unlock-TerraformState.ps1 -WorkingDir ./terraform -LockId "00000000-0000-0000-0000-000000000000" -DryRun
-```
+### Execution Steps
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/gunjankumargaurav7350/terraform-drift-and-state-unlock-automation.git
+   cd terraform-drift-and-state-unlock-automation
+   ```
+
+2. **Authenticate with Azure CLI**
+   ```bash
+   az login
+   az account show
+   az account set --subscription "<SUBSCRIPTION_ID>"
+   ```
+
+3. **Configure backend and Parent `map(object)` variables**
+   ```powershell
+   Copy-Item terraform/backend.hcl.example terraform/backend.hcl
+   Copy-Item terraform/terraform.tfvars.example terraform/terraform.tfvars
+   ```
+   Edit `terraform/backend.hcl` (your Azure Storage state container/key) and `terraform/terraform.tfvars` (`resource_groups` and `storage_accounts` maps consumed via `for_each`).
+
+4. **Format and validate Parent + Child modules offline**
+   ```bash
+   terraform -chdir=terraform fmt -check -recursive
+   terraform -chdir=terraform init -backend=false
+   terraform -chdir=terraform validate
+   ```
+
+5. **Test drift detection and state-unlock scripts in Dry-Run mode**
+   ```powershell
+   ./scripts/Detect-DriftAndNotify.ps1 -WorkingDir ./terraform -DryRun
+   ./scripts/Unlock-TerraformState.ps1 -WorkingDir ./terraform -LockId "00000000-0000-0000-0000-000000000000" -DryRun
+   ```
+   *(Linux/macOS syntax check: `bash -n scripts/drift-and-unlock.sh`)*
+
+6. **Initialize remote backend and deploy baseline infrastructure**
+   ```bash
+   terraform -chdir=terraform init -backend-config=backend.hcl
+   terraform -chdir=terraform plan -out=tfplan
+   terraform -chdir=terraform apply tfplan
+   ```
+
+7. **Run Live drift detection & emergency state unlock**
+   ```powershell
+   $env:TEAMS_WEBHOOK_URL         = "https://outlook.office.com/webhook/..."
+   $env:SMTP_SERVER               = "smtp.office365.com"
+   $env:SMTP_USER                 = "alerts@company.com"
+   $env:SMTP_PASSWORD             = "<smtp-password>"
+   $env:NOTIFY_EMAIL_TO           = "platform-ops@company.com"
+   ./scripts/Detect-DriftAndNotify.ps1 -WorkingDir ./terraform
+   ```
+   If a cancelled pipeline leaves an orphaned state lock:
+   ```powershell
+   $env:TF_STATE_STORAGE_ACCOUNT  = "<state-storage-account>"
+   $env:TF_STATE_BLOB_NAME        = "drift-demo.tfstate"
+   ./scripts/Unlock-TerraformState.ps1 -WorkingDir ./terraform -LockId "<LOCK_GUID>" -BreakBlobLease
+   ```
+
+8. **Run in CI/CD**
+   - [.github/workflows/drift-and-unlock.yml](./.github/workflows/drift-and-unlock.yml) (scheduled daily `06:00 UTC` + manual `workflow_dispatch`)
+   - [azure-pipelines.yml](./azure-pipelines.yml)
+
+9. **Teardown (when finished)**
+   ```bash
+   terraform -chdir=terraform destroy
+   ```
 
 ### Module Layout
 
