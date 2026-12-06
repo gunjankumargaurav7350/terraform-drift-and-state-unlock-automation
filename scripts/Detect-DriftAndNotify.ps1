@@ -61,7 +61,7 @@ function Send-EmailAlert {
 
 if ($DryRun) {
     Write-Host "[DRY-RUN] Validating Terraform drift workflow in $WorkingDir"
-    terraform -chdir="$WorkingDir" fmt -check
+    terraform -chdir="$WorkingDir" fmt -check -recursive
     terraform -chdir="$WorkingDir" init -backend=false
     terraform -chdir="$WorkingDir" validate
     Write-Host "[DRY-RUN] Validation succeeded. Drift exit code simulation: 0 (no drift)."

@@ -6,7 +6,7 @@ TF_DIR="${2:-./terraform}"
 LOCK_ID="${3:-}"
 
 if [[ "$ACTION" == "validate" ]]; then
-  terraform -chdir="$TF_DIR" fmt -check
+  terraform -chdir="$TF_DIR" fmt -check -recursive
   terraform -chdir="$TF_DIR" init -backend=false
   terraform -chdir="$TF_DIR" validate
   echo "[OK] Terraform validation complete."

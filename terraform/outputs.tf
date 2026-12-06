@@ -1,14 +1,9 @@
-output "resource_group_id" {
-  description = "Resource ID of the created Resource Group."
-  value       = azurerm_resource_group.this.id
+output "resource_group_ids" {
+  description = "Map of Resource Group IDs."
+  value       = { for k, m in module.resource_groups : k => m.id }
 }
 
-output "storage_account_id" {
-  description = "Resource ID of the remote state Storage Account."
-  value       = azurerm_storage_account.state.id
-}
-
-output "state_container_name" {
-  description = "Private container name for Terraform remote state."
-  value       = azurerm_storage_container.tfstate.name
+output "state_storage_ids" {
+  description = "Map of remote state Storage Account IDs."
+  value       = { for k, m in module.state_storage : k => m.id }
 }

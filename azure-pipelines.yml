@@ -19,7 +19,7 @@ stages:
         steps:
           - script: |
               bash -n scripts/drift-and-unlock.sh
-              terraform -chdir=terraform fmt -check
+              terraform -chdir=terraform fmt -check -recursive
               terraform -chdir=terraform init -backend=false
               terraform -chdir=terraform validate
             displayName: Validate Terraform & Scripts

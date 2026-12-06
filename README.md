@@ -19,9 +19,13 @@ Most Terraform pipelines break in two predictable ways: someone modifies an NSG 
 │   ├── Unlock-TerraformState.ps1
 │   └── drift-and-unlock.sh
 └── terraform/
+    ├── modules/              # Child modules (called via for_each + map)
+    │   ├── resource_group/
+    │   └── storage_account/
     ├── backend.hcl.example
     ├── main.tf
     ├── outputs.tf
+    ├── terraform.tfvars.example
     ├── variables.tf
     └── versions.tf
 ```
@@ -59,6 +63,10 @@ flowchart LR
 # Simulate a state-unlock run
 ./scripts/Unlock-TerraformState.ps1 -WorkingDir ./terraform -LockId "00000000-0000-0000-0000-000000000000" -DryRun
 ```
+
+### Module Layout
+
+`terraform/` acts as the **Parent module**, wiring `map(object(...))` inputs via `for_each` to child modules under `terraform/modules/` (`resource_group`, `storage_account`).
 
 ## Design Docs
 - [High-Level Design (HLD)](./docs/HLD.md) — design decisions, identity boundaries, and drift vs. unlock separation.

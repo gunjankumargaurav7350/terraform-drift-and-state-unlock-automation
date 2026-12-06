@@ -1,0 +1,16 @@
+default_location = "centralindia"
+
+resource_groups = {
+  "rg-drift-automation-prod" = {
+    location = "centralindia"
+    tags     = { Environment = "prod", Owner = "cloud-devops" }
+  }
+}
+
+state_storage_accounts = {
+  "stdriftstateprod001" = {
+    resource_group_key = "rg-drift-automation-prod"
+    replication_type   = "GRS"
+    container_names    = ["tfstate", "tfstate-archive"]
+  }
+}
