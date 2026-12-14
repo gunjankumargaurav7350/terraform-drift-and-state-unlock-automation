@@ -1,0 +1,31 @@
+title = "OWASP & Gitleaks Azure Infrastructure Secret Policy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "azure-storage-connection-string"
+description = "Detect Azure Storage Account Key / Connection Strings"
+regex = '''DefaultEndpointsProtocol=https;AccountName=[^;]+;AccountKey=[A-Za-z0-9+/=]{40,}'''
+tags = ["azure", "secret", "owasp-a02"]
+
+[[rules]]
+id = "azure-sas-token"
+description = "Detect hardcoded Azure Shared Access Signature tokens"
+regex = '''(?i)(sig|sv)=20\d{2}-\d{2}-\d{2}[^"'\s]*&sig=[A-Za-z0-9%+/=]{20,}'''
+tags = ["azure", "sas", "owasp-a07"]
+
+[[rules]]
+id = "azure-spn-client-secret"
+description = "Detect hardcoded Azure Client Secret assignments in HCL or YAML"
+regex = '''(?i)(arm_client_secret|client_secret)\s*[:=]\s*["'][A-Za-z0-9~._-]{24,}["']'''
+tags = ["azure", "spn", "owasp-a07"]
+
+[allowlist]
+description = "Ignore intentional documentation placeholders and test fixtures"
+paths = [
+  '''.*\.tfvars\.example$''',
+  '''.*/tests/.*''',
+  '''.*/fixtures/.*''',
+  '''.*\.md$'''
+]

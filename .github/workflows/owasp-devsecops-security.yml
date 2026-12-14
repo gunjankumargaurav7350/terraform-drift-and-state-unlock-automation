@@ -1,0 +1,120 @@
+name: OWASP DevSecOps Open-Source Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secrets-gate:
+    name: Secrets (Gitleaks + TruffleHog)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks Secret Scanner (SARIF)
+        run: |
+          mkdir -p reports
+          GITLEAKS_VER=8.24.2
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks dir . --config .gitleaks.toml --report-format sarif --report-path reports/gitleaks.sarif --exit-code 0
+
+      - name: Run TruffleHog Verified Secrets Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --only-verified
+        continue-on-error: true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owasp-secrets-reports
+          path: reports/
+          if-no-files-found: ignore
+
+  iac-and-sast-sca-gate:
+    name: OWASP SAST, IaC (Checkov, tfsec, Trivy, KICS) & SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare Reports Directory
+        run: mkdir -p reports checkov_sarif
+
+      - name: Run Checkov IaC Scanner (SARIF)
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: .
+          framework: terraform,dockerfile,kubernetes,github_actions
+          output_format: cli,sarif
+          output_file_path: console,checkov_sarif
+          soft_fail: true
+
+      - name: Run tfsec IaC Scanner (SARIF)
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          working_directory: .
+          format: sarif
+          out: reports/tfsec.sarif
+          soft_fail: true
+
+      - name: Run Trivy IaC Config Scanner (SARIF)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: config
+          scan-ref: .
+          format: sarif
+          output: reports/trivy-iac.sarif
+          exit-code: '0'
+
+      - name: Run Checkmarx KICS Open-Source IaC Scan
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/path" checkmarx/kics:latest scan \
+            -p /path -e "/path/.git,/path/reports,/path/checkov_sarif" \
+            -o /path/reports \
+            --output-name kics-results \
+            --report-formats sarif \
+            --ignore-on-exit all || true
+
+      - name: Run Semgrep OWASP SAST (OWASP Top 10 & Terraform)
+        run: |
+          python3 -m pip install --quiet semgrep
+          semgrep scan --config p/owasp-top-ten --config p/terraform --config p/secrets --sarif --output reports/owasp-sast-semgrep.sarif --quiet . || true
+
+      - name: Generate OWASP CycloneDX SBOM & Filesystem SCA (Trivy + OSV-Scanner)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          trivy fs . --format cyclonedx --output reports/owasp-sbom.cdx.json --exit-code 0
+          trivy fs . --format sarif --output reports/owasp-sca-trivy.sarif --exit-code 0
+          curl -sSfL "https://github.com/google/osv-scanner/releases/download/v1.9.2/osv-scanner_linux_amd64" -o /tmp/osv-scanner
+          chmod +x /tmp/osv-scanner
+          /tmp/osv-scanner scan --sbom=reports/owasp-sbom.cdx.json --format=sarif --output=reports/osv-scanner.sarif || true
+
+      - name: Lint Dockerfiles with Hadolint (if present)
+        run: |
+          if find . -name 'Dockerfile*' -not -path './.git/*' -print -quit | grep -q .; then
+            curl -sSfL "https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64" -o /tmp/hadolint
+            chmod +x /tmp/hadolint
+            find . -name 'Dockerfile*' -not -path './.git/*' -exec /tmp/hadolint {} + || true
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owasp-security-reports
+          path: |
+            reports/
+            checkov_sarif/
+          if-no-files-found: ignore
